@@ -1895,6 +1895,7 @@ class Settings {
   static resetCaches() {
     Locale.resetCache();
     IANAZone.resetCache();
+    DateTime.resetCache();
   }
 }
 
@@ -5617,15 +5618,24 @@ function normalizeUnit(unit) {
 // offset is calculated from tsNow).
 
 function guessOffsetForZone(zone) {
-  if (!DateTime._zoneOffsetGuessCache[zone]) {
-    if (DateTime._zoneOffsetTs === undefined) {
-      DateTime._zoneOffsetTs = Settings.now();
-    }
+  if (DateTime._zoneOffsetTs === undefined) {
+    DateTime._zoneOffsetTs = Settings.now();
+  } // Only IANA zones have a stable name to key on. Guessing an offset that the
+  // zone doesn't have can make fixOffset return wrong results.
 
-    DateTime._zoneOffsetGuessCache[zone] = zone.offset(DateTime._zoneOffsetTs);
+  if (zone.type !== "iana") {
+    return zone.offset(DateTime._zoneOffsetTs);
   }
 
-  return DateTime._zoneOffsetGuessCache[zone];
+  let offsetGuess = DateTime._zoneOffsetGuessCache.get(zone.name);
+
+  if (offsetGuess === undefined) {
+    offsetGuess = zone.offset(DateTime._zoneOffsetTs);
+
+    DateTime._zoneOffsetGuessCache.set(zone.name, offsetGuess);
+  }
+
+  return offsetGuess;
 } // this is a dumbed down version of fromObject() that runs about 60% faster
 // but doesn't do any validation, makes a bunch of assumptions about what units
 // are present, and so on.
@@ -5818,7 +5828,18 @@ class DateTime {
    * @access private
    */
 
-  static _zoneOffsetGuessCache = {}; // CONSTRUCT
+  static _zoneOffsetGuessCache = new Map();
+  /**
+   * Reset the cached zone offset guesses.
+   *
+   * @access private
+   */
+
+  static resetCache() {
+    DateTime._zoneOffsetTs = undefined;
+
+    DateTime._zoneOffsetGuessCache.clear();
+  } // CONSTRUCT
 
   /**
    * Create a DateTime for the current instant, in the system's time zone.
