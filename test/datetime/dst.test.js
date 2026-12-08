@@ -39,7 +39,7 @@ for (const [name, local] of Object.entries(dateTimeConstructors)) {
       test("Ambiguous dates pick the one with the cached offset", () => {
         const oldSettings = Settings.now;
         try {
-          DateTime._zoneOffsetGuessCache = {};
+          DateTime._zoneOffsetGuessCache = new Map();
           DateTime._zoneOffsetTs = undefined;
           Settings.now = () => 1495653314595; // May 24, 2017
           let d = local(2017, 11, 5, 1);
@@ -51,7 +51,7 @@ for (const [name, local] of Object.entries(dateTimeConstructors)) {
           expect(d.hour).toBe(1);
           expect(d.offset).toBe(-4 * 60);
 
-          DateTime._zoneOffsetGuessCache = {};
+          DateTime._zoneOffsetGuessCache = new Map();
           DateTime._zoneOffsetTs = undefined;
 
           Settings.now = () => 1484456400000; // Jan 15, 2017
@@ -171,7 +171,7 @@ describe("DateTime.local() with offset caching", () => {
           const oldSettings = Settings.now;
           try {
             Settings.now = () => cacheTs;
-            DateTime._zoneOffsetGuessCache = {};
+            DateTime._zoneOffsetGuessCache = new Map();
             DateTime._zoneOffsetTs = undefined;
             // load cache
             DateTime.local(2020, 1, 1, 0, zoneObj);
@@ -191,5 +191,34 @@ describe("DateTime.local() with offset caching", () => {
         });
       }
     }
+  }
+});
+
+describe("DateTime.local caches offset guesses per zone", () => {
+  const cases = [
+    {
+      name: "Auckland before its DST start, after a Los Angeles call",
+      primeZone: "America/Los_Angeles",
+      zone: "Pacific/Auckland",
+      date: [2024, 9, 28, 23, 30],
+      iso: "2024-09-28T23:30:00.000+12:00",
+    },
+    {
+      name: "Los Angeles after its DST start, after an Auckland call",
+      primeZone: "Pacific/Auckland",
+      zone: "America/Los_Angeles",
+      date: [2024, 3, 10, 5, 0],
+      iso: "2024-03-10T05:00:00.000-07:00",
+    },
+  ];
+
+  for (const { name, primeZone, zone, date, iso } of cases) {
+    test(name, () => {
+      DateTime._zoneOffsetGuessCache = new Map();
+      DateTime._zoneOffsetTs = undefined;
+      DateTime.local(2024, 6, 1, 12, 0, { zone: primeZone });
+
+      expect(DateTime.local(...date, { zone }).toISO()).toBe(iso);
+    });
   }
 });

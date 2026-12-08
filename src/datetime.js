@@ -354,14 +354,21 @@ function normalizeUnit(unit) {
 // higher-order units from tsNow (as we do in fromObject, this requires that
 // offset is calculated from tsNow).
 function guessOffsetForZone(zone) {
-  if (!DateTime._zoneOffsetGuessCache[zone]) {
-    if (DateTime._zoneOffsetTs === undefined) {
-      DateTime._zoneOffsetTs = Settings.now();
-    }
-
-    DateTime._zoneOffsetGuessCache[zone] = zone.offset(DateTime._zoneOffsetTs);
+  if (DateTime._zoneOffsetTs === undefined) {
+    DateTime._zoneOffsetTs = Settings.now();
   }
-  return DateTime._zoneOffsetGuessCache[zone];
+
+  // Only IANA zones have a stable name to key on. Guessing an offset that the
+  // zone doesn't have can make fixOffset return wrong results.
+  if (zone.type !== "iana") {
+    return zone.offset(DateTime._zoneOffsetTs);
+  }
+  let offsetGuess = DateTime._zoneOffsetGuessCache.get(zone.name);
+  if (offsetGuess === undefined) {
+    offsetGuess = zone.offset(DateTime._zoneOffsetTs);
+    DateTime._zoneOffsetGuessCache.set(zone.name, offsetGuess);
+  }
+  return offsetGuess;
 }
 
 // this is a dumbed down version of fromObject() that runs about 60% faster
@@ -539,7 +546,7 @@ export default class DateTime {
    *
    * @access private
    */
-  static _zoneOffsetGuessCache = {};
+  static _zoneOffsetGuessCache = new Map();
 
   // CONSTRUCT
 
