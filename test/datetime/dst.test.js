@@ -222,3 +222,13 @@ describe("DateTime.local caches offset guesses per zone", () => {
     });
   }
 });
+
+test("Settings.resetCaches clears the zone offset guesses", () => {
+  DateTime.local(2024, 6, 1, 12, 0, { zone: "America/Los_Angeles" });
+  expect(DateTime._zoneOffsetGuessCache.size).toBeGreaterThan(0);
+
+  Settings.resetCaches();
+
+  expect(DateTime._zoneOffsetGuessCache.size).toBe(0);
+  expect(DateTime._zoneOffsetTs).toBeUndefined();
+});

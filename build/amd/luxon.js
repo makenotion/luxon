@@ -2252,6 +2252,7 @@ define(["exports"], function (exports) {
     Settings.resetCaches = function resetCaches() {
       Locale.resetCache();
       IANAZone.resetCache();
+      DateTime.resetCache();
     };
 
     _createClass(Settings, null, [
@@ -6957,7 +6958,16 @@ define(["exports"], function (exports) {
      * @access private
      */
 
-    // CONSTRUCT
+    /**
+     * Reset the cached zone offset guesses.
+     *
+     * @access private
+     */
+    DateTime.resetCache = function resetCache() {
+      DateTime._zoneOffsetTs = undefined;
+
+      DateTime._zoneOffsetGuessCache.clear();
+    }; // CONSTRUCT
 
     /**
      * Create a DateTime for the current instant, in the system's time zone.
@@ -6966,6 +6976,7 @@ define(["exports"], function (exports) {
      * @example DateTime.now().toISO() //~> now in the ISO format
      * @return {DateTime}
      */
+
     DateTime.now = function now() {
       return new DateTime({});
     };

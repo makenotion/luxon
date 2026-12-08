@@ -1895,6 +1895,7 @@ class Settings {
   static resetCaches() {
     Locale.resetCache();
     IANAZone.resetCache();
+    DateTime.resetCache();
   }
 }
 
@@ -5827,7 +5828,18 @@ class DateTime {
    * @access private
    */
 
-  static _zoneOffsetGuessCache = new Map(); // CONSTRUCT
+  static _zoneOffsetGuessCache = new Map();
+  /**
+   * Reset the cached zone offset guesses.
+   *
+   * @access private
+   */
+
+  static resetCache() {
+    DateTime._zoneOffsetTs = undefined;
+
+    DateTime._zoneOffsetGuessCache.clear();
+  } // CONSTRUCT
 
   /**
    * Create a DateTime for the current instant, in the system's time zone.
